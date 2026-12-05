@@ -2646,7 +2646,7 @@ entry and leave the route's <code>context_window</code> unset. Switchyard then r
 service's <code>/props</code> response and advertises a positive context capacity when
 available. Missing or invalid properties leave the capacity unknown; routing
 continues normally. Discovery does not configure the service or load a model.</p>
-<p>See <a href="https://github.com/NVIDIA-NeMo/Switchyard/blob/435d3b9ac928db77f88c36e85c170ed6b15856a6/examples/vgr-local-servers.toml">the local-server example</a>
+<p>See <a href="https://github.com/NVIDIA-NeMo/Switchyard/blob/e4e734deab9f976c499ec3ad8a5f6b57a727d6cc/examples/vgr-local-servers.toml">the local-server example</a>
 for an active llama.cpp configuration and commented Ollama/vLLM alternatives.
 For Ollama and vLLM, set <code>context_window</code> to match the running service; automatic
 discovery for those servers is not implemented.</p>
@@ -2705,7 +2705,7 @@ Client and upstream HTTP timeouts still apply. Configure those timeouts in the
 harness and Switchyard client for long-running decisions. Configured durations
 must remain positive even when these VGR limits are disabled.</p>
 <h2 id="hermes-auxiliary-routing">Hermes auxiliary routing<a class="headerlink" href="#hermes-auxiliary-routing" title="Permanent link">&para;</a></h2>
-<p>The <a href="https://github.com/NVIDIA-NeMo/Switchyard/blob/435d3b9ac928db77f88c36e85c170ed6b15856a6/examples/vgr-local-servers.toml">local-server example</a> exposes
+<p>The <a href="https://github.com/NVIDIA-NeMo/Switchyard/blob/e4e734deab9f976c499ec3ad8a5f6b57a727d6cc/examples/vgr-local-servers.toml">local-server example</a> exposes
 <code>switchyard/only-efficient</code> through the existing passthrough router. Hermes can
 use it for titles and approval checks, independently of the conversation's VGR
 route. Configure Hermes against the same Switchyard server:</p>
@@ -2744,6 +2744,9 @@ must stay the same throughout a conversation; each conversation needs its own ID
 automatic continuations. Retries retain the original call's tag. Without a
 recognized tag, Switchyard uses the message shape to identify a user turn.
 <code>x-session-id</code> is also accepted as a session-header alias.</p>
+<p><code>x-switchyard-session-final: true</code> marks a conversation's last request. Once it
+is routed, VGR drops that session's state and capable-tier hold, so a later
+request reusing the ID is verified afresh. Other sessions keep their holds.</p>
 <h2 id="served-answer-reporting">Served-answer reporting<a class="headerlink" href="#served-answer-reporting" title="Permanent link">&para;</a></h2>
 <p>VGR opts into served-answer reporting through <code>Algorithm::tracks_answers</code>.
 The SDK summarizes answers only for opted-in algorithms with a session ID;

@@ -1296,101 +1296,102 @@
 <a href=#1296 id=1296 data-nosnippet>1296</a>    <span class="kw">let </span>output_tokens = usage.get(<span class="string">"output_tokens"</span>).and_then(Value::as_u64);
 <a href=#1297 id=1297 data-nosnippet>1297</a>    Usage {
 <a href=#1298 id=1298 data-nosnippet>1298</a>        provider_cost: <span class="kw">crate</span>::codecs::common::provider_cost(usage),
-<a href=#1299 id=1299 data-nosnippet>1299</a>        input_tokens,
-<a href=#1300 id=1300 data-nosnippet>1300</a>        cache: <span class="kw">crate</span>::codecs::common::cache_usage_details(
-<a href=#1301 id=1301 data-nosnippet>1301</a>            usage,
-<a href=#1302 id=1302 data-nosnippet>1302</a>            cached_input_tokens,
-<a href=#1303 id=1303 data-nosnippet>1303</a>            cache_creation_input_tokens,
-<a href=#1304 id=1304 data-nosnippet>1304</a>        ),
-<a href=#1305 id=1305 data-nosnippet>1305</a>        output_tokens,
-<a href=#1306 id=1306 data-nosnippet>1306</a>        total_tokens: usage
-<a href=#1307 id=1307 data-nosnippet>1307</a>            .get(<span class="string">"total_tokens"</span>)
-<a href=#1308 id=1308 data-nosnippet>1308</a>            .and_then(Value::as_u64)
-<a href=#1309 id=1309 data-nosnippet>1309</a>            .or_else(|| <span class="prelude-val">Some</span>(aggregate_input_tokens.unwrap_or(<span class="number">0</span>) + output_tokens.unwrap_or(<span class="number">0</span>))),
-<a href=#1310 id=1310 data-nosnippet>1310</a>        reasoning_tokens: usage
-<a href=#1311 id=1311 data-nosnippet>1311</a>            .get(<span class="string">"output_tokens_details"</span>)
-<a href=#1312 id=1312 data-nosnippet>1312</a>            .and_then(|details| details.get(<span class="string">"reasoning_tokens"</span>))
-<a href=#1313 id=1313 data-nosnippet>1313</a>            .or_else(|| {
-<a href=#1314 id=1314 data-nosnippet>1314</a>                usage
-<a href=#1315 id=1315 data-nosnippet>1315</a>                    .get(<span class="string">"completion_tokens_details"</span>)
-<a href=#1316 id=1316 data-nosnippet>1316</a>                    .and_then(|details| details.get(<span class="string">"reasoning_tokens"</span>))
-<a href=#1317 id=1317 data-nosnippet>1317</a>            })
-<a href=#1318 id=1318 data-nosnippet>1318</a>            .and_then(Value::as_u64),
-<a href=#1319 id=1319 data-nosnippet>1319</a>    }
-<a href=#1320 id=1320 data-nosnippet>1320</a>}
-<a href=#1321 id=1321 data-nosnippet>1321</a>
-<a href=#1322 id=1322 data-nosnippet>1322</a><span class="comment">// Longest response-id discriminator embedded verbatim in a synthesized item id. OpenAI rejects
-<a href=#1323 id=1323 data-nosnippet>1323</a>// item ids over 64 characters, and some upstreams issue response ids several hundred characters
-<a href=#1324 id=1324 data-nosnippet>1324</a>// long, so anything longer is replaced by a fixed-width digest.
-<a href=#1325 id=1325 data-nosnippet>1325</a></span><span class="kw">const </span>ITEM_ID_DISCRIMINATOR_CHARS: usize = <span class="number">40</span>;
-<a href=#1326 id=1326 data-nosnippet>1326</a>
-<a href=#1327 id=1327 data-nosnippet>1327</a><span class="comment">// Builds a synthesized output-item id that is unique across responses. Clients replay the
-<a href=#1328 id=1328 data-nosnippet>1328</a>// whole conversation, so ids must not repeat from one turn to the next; the response id is
-<a href=#1329 id=1329 data-nosnippet>1329</a>// unique per upstream call and is used as the discriminator.
-<a href=#1330 id=1330 data-nosnippet>1330</a></span><span class="kw">fn </span>responses_item_id(state: <span class="kw-2">&amp;</span>StreamTranslationState, prefix: <span class="kw-2">&amp;</span>str, output_index: usize) -&gt; String {
-<a href=#1331 id=1331 data-nosnippet>1331</a>    responses_item_id_from(<span class="kw-2">&amp;</span>responses_id(state), prefix, output_index)
-<a href=#1332 id=1332 data-nosnippet>1332</a>}
-<a href=#1333 id=1333 data-nosnippet>1333</a>
-<a href=#1334 id=1334 data-nosnippet>1334</a><span class="comment">// Same as [`responses_item_id`], for callers that already hold the response id and cannot
-<a href=#1335 id=1335 data-nosnippet>1335</a>// borrow `state` again (for example while a `tool_states` entry is borrowed mutably).
-<a href=#1336 id=1336 data-nosnippet>1336</a></span><span class="kw">fn </span>responses_item_id_from(resp_id: <span class="kw-2">&amp;</span>str, prefix: <span class="kw-2">&amp;</span>str, output_index: usize) -&gt; String {
-<a href=#1337 id=1337 data-nosnippet>1337</a>    <span class="kw">let </span>resp = resp_id.strip_prefix(<span class="string">"resp_"</span>).unwrap_or(resp_id);
-<a href=#1338 id=1338 data-nosnippet>1338</a>    <span class="kw">if </span>resp.chars().count() &lt;= ITEM_ID_DISCRIMINATOR_CHARS {
-<a href=#1339 id=1339 data-nosnippet>1339</a>        <span class="macro">format!</span>(<span class="string">"{prefix}_{resp}_{output_index}"</span>)
-<a href=#1340 id=1340 data-nosnippet>1340</a>    } <span class="kw">else </span>{
-<a href=#1341 id=1341 data-nosnippet>1341</a>        <span class="macro">format!</span>(<span class="string">"{prefix}_{:016x}_{output_index}"</span>, fnv1a_64(resp))
-<a href=#1342 id=1342 data-nosnippet>1342</a>    }
-<a href=#1343 id=1343 data-nosnippet>1343</a>}
-<a href=#1344 id=1344 data-nosnippet>1344</a>
-<a href=#1345 id=1345 data-nosnippet>1345</a><span class="comment">// FNV-1a over the UTF-8 bytes: a stable, dependency-free 64-bit digest. Uniqueness across the
-<a href=#1346 id=1346 data-nosnippet>1346</a>// handful of responses in one conversation is all that is required of it.
-<a href=#1347 id=1347 data-nosnippet>1347</a></span><span class="kw">fn </span>fnv1a_64(text: <span class="kw-2">&amp;</span>str) -&gt; u64 {
-<a href=#1348 id=1348 data-nosnippet>1348</a>    text.bytes().fold(<span class="number">0xcbf2_9ce4_8422_2325_u64</span>, |hash, byte| {
-<a href=#1349 id=1349 data-nosnippet>1349</a>        (hash ^ u64::from(byte)).wrapping_mul(<span class="number">0x0000_0100_0000_01b3</span>)
-<a href=#1350 id=1350 data-nosnippet>1350</a>    })
-<a href=#1351 id=1351 data-nosnippet>1351</a>}
-<a href=#1352 id=1352 data-nosnippet>1352</a>
-<a href=#1353 id=1353 data-nosnippet>1353</a><span class="comment">// Keep the response ID aligned with buffered responses and stored conversation history.
-<a href=#1354 id=1354 data-nosnippet>1354</a></span><span class="kw">fn </span>responses_id(state: <span class="kw-2">&amp;</span>StreamTranslationState) -&gt; String {
-<a href=#1355 id=1355 data-nosnippet>1355</a>    target_message_id_or_source_message_id(state)
-<a href=#1356 id=1356 data-nosnippet>1356</a>        .unwrap_or(<span class="string">"resp_switchyard"</span>)
-<a href=#1357 id=1357 data-nosnippet>1357</a>        .to_string()
-<a href=#1358 id=1358 data-nosnippet>1358</a>}
-<a href=#1359 id=1359 data-nosnippet>1359</a>
-<a href=#1360 id=1360 data-nosnippet>1360</a><span class="attr">#[cfg(test)]
-<a href=#1361 id=1361 data-nosnippet>1361</a></span><span class="kw">mod </span>tests {
-<a href=#1362 id=1362 data-nosnippet>1362</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#1363 id=1363 data-nosnippet>1363</a>
-<a href=#1364 id=1364 data-nosnippet>1364</a>    <span class="attr">#[test]
-<a href=#1365 id=1365 data-nosnippet>1365</a>    </span><span class="kw">fn </span>recognizes_stream_completion() {
-<a href=#1366 id=1366 data-nosnippet>1366</a>        <span class="kw">let </span>codec = OpenAiResponsesStreamCodec;
-<a href=#1367 id=1367 data-nosnippet>1367</a>        <span class="macro">assert!</span>(codec.sse_done_is_terminal());
-<a href=#1368 id=1368 data-nosnippet>1368</a>        <span class="kw">for </span>kind <span class="kw">in </span>[
-<a href=#1369 id=1369 data-nosnippet>1369</a>            <span class="string">"response.completed"</span>,
-<a href=#1370 id=1370 data-nosnippet>1370</a>            <span class="string">"response.incomplete"</span>,
-<a href=#1371 id=1371 data-nosnippet>1371</a>            <span class="string">"response.failed"</span>,
-<a href=#1372 id=1372 data-nosnippet>1372</a>        ] {
-<a href=#1373 id=1373 data-nosnippet>1373</a>            <span class="macro">assert!</span>(codec.is_terminal_event(<span class="kw-2">&amp;</span><span class="macro">json!</span>({<span class="string">"type"</span>: kind})));
-<a href=#1374 id=1374 data-nosnippet>1374</a>            <span class="macro">assert!</span>(codec.is_terminal_event(<span class="kw-2">&amp;</span><span class="macro">json!</span>({<span class="string">"event"</span>: kind})));
-<a href=#1375 id=1375 data-nosnippet>1375</a>        }
-<a href=#1376 id=1376 data-nosnippet>1376</a>        <span class="macro">assert!</span>(!codec.is_terminal_event(<span class="kw-2">&amp;</span><span class="macro">json!</span>({<span class="string">"type"</span>: <span class="string">"response.created"</span>})));
-<a href=#1377 id=1377 data-nosnippet>1377</a>    }
-<a href=#1378 id=1378 data-nosnippet>1378</a>
-<a href=#1379 id=1379 data-nosnippet>1379</a>    <span class="attr">#[test]
-<a href=#1380 id=1380 data-nosnippet>1380</a>    </span><span class="kw">fn </span>responses_replay_stamps_the_served_model_inside_response() {
-<a href=#1381 id=1381 data-nosnippet>1381</a>        <span class="kw">let </span><span class="kw-2">mut </span>event = <span class="macro">json!</span>({
-<a href=#1382 id=1382 data-nosnippet>1382</a>            <span class="string">"type"</span>: <span class="string">"response.created"</span>,
-<a href=#1383 id=1383 data-nosnippet>1383</a>            <span class="string">"response"</span>: {
-<a href=#1384 id=1384 data-nosnippet>1384</a>                <span class="string">"id"</span>: <span class="string">"resp_1"</span>,
-<a href=#1385 id=1385 data-nosnippet>1385</a>                <span class="string">"model"</span>: <span class="string">"provider/model"</span>,
-<a href=#1386 id=1386 data-nosnippet>1386</a>                <span class="string">"provider_extension"</span>: <span class="bool-val">true</span>,
-<a href=#1387 id=1387 data-nosnippet>1387</a>            },
-<a href=#1388 id=1388 data-nosnippet>1388</a>        });
-<a href=#1389 id=1389 data-nosnippet>1389</a>
-<a href=#1390 id=1390 data-nosnippet>1390</a>        OpenAiResponsesStreamCodec.stamp_streamed_response_model(<span class="kw-2">&amp;mut </span>event, <span class="string">"served/model"</span>);
-<a href=#1391 id=1391 data-nosnippet>1391</a>
-<a href=#1392 id=1392 data-nosnippet>1392</a>        <span class="macro">assert_eq!</span>(event[<span class="string">"response"</span>][<span class="string">"model"</span>], <span class="string">"served/model"</span>);
-<a href=#1393 id=1393 data-nosnippet>1393</a>        <span class="macro">assert_eq!</span>(event[<span class="string">"response"</span>][<span class="string">"provider_extension"</span>], <span class="bool-val">true</span>);
-<a href=#1394 id=1394 data-nosnippet>1394</a>    }
-<a href=#1395 id=1395 data-nosnippet>1395</a>}
+<a href=#1299 id=1299 data-nosnippet>1299</a>        cost_details: <span class="kw">crate</span>::codecs::common::cost_details(usage),
+<a href=#1300 id=1300 data-nosnippet>1300</a>        input_tokens,
+<a href=#1301 id=1301 data-nosnippet>1301</a>        cache: <span class="kw">crate</span>::codecs::common::cache_usage_details(
+<a href=#1302 id=1302 data-nosnippet>1302</a>            usage,
+<a href=#1303 id=1303 data-nosnippet>1303</a>            cached_input_tokens,
+<a href=#1304 id=1304 data-nosnippet>1304</a>            cache_creation_input_tokens,
+<a href=#1305 id=1305 data-nosnippet>1305</a>        ),
+<a href=#1306 id=1306 data-nosnippet>1306</a>        output_tokens,
+<a href=#1307 id=1307 data-nosnippet>1307</a>        total_tokens: usage
+<a href=#1308 id=1308 data-nosnippet>1308</a>            .get(<span class="string">"total_tokens"</span>)
+<a href=#1309 id=1309 data-nosnippet>1309</a>            .and_then(Value::as_u64)
+<a href=#1310 id=1310 data-nosnippet>1310</a>            .or_else(|| <span class="prelude-val">Some</span>(aggregate_input_tokens.unwrap_or(<span class="number">0</span>) + output_tokens.unwrap_or(<span class="number">0</span>))),
+<a href=#1311 id=1311 data-nosnippet>1311</a>        reasoning_tokens: usage
+<a href=#1312 id=1312 data-nosnippet>1312</a>            .get(<span class="string">"output_tokens_details"</span>)
+<a href=#1313 id=1313 data-nosnippet>1313</a>            .and_then(|details| details.get(<span class="string">"reasoning_tokens"</span>))
+<a href=#1314 id=1314 data-nosnippet>1314</a>            .or_else(|| {
+<a href=#1315 id=1315 data-nosnippet>1315</a>                usage
+<a href=#1316 id=1316 data-nosnippet>1316</a>                    .get(<span class="string">"completion_tokens_details"</span>)
+<a href=#1317 id=1317 data-nosnippet>1317</a>                    .and_then(|details| details.get(<span class="string">"reasoning_tokens"</span>))
+<a href=#1318 id=1318 data-nosnippet>1318</a>            })
+<a href=#1319 id=1319 data-nosnippet>1319</a>            .and_then(Value::as_u64),
+<a href=#1320 id=1320 data-nosnippet>1320</a>    }
+<a href=#1321 id=1321 data-nosnippet>1321</a>}
+<a href=#1322 id=1322 data-nosnippet>1322</a>
+<a href=#1323 id=1323 data-nosnippet>1323</a><span class="comment">// Longest response-id discriminator embedded verbatim in a synthesized item id. OpenAI rejects
+<a href=#1324 id=1324 data-nosnippet>1324</a>// item ids over 64 characters, and some upstreams issue response ids several hundred characters
+<a href=#1325 id=1325 data-nosnippet>1325</a>// long, so anything longer is replaced by a fixed-width digest.
+<a href=#1326 id=1326 data-nosnippet>1326</a></span><span class="kw">const </span>ITEM_ID_DISCRIMINATOR_CHARS: usize = <span class="number">40</span>;
+<a href=#1327 id=1327 data-nosnippet>1327</a>
+<a href=#1328 id=1328 data-nosnippet>1328</a><span class="comment">// Builds a synthesized output-item id that is unique across responses. Clients replay the
+<a href=#1329 id=1329 data-nosnippet>1329</a>// whole conversation, so ids must not repeat from one turn to the next; the response id is
+<a href=#1330 id=1330 data-nosnippet>1330</a>// unique per upstream call and is used as the discriminator.
+<a href=#1331 id=1331 data-nosnippet>1331</a></span><span class="kw">fn </span>responses_item_id(state: <span class="kw-2">&amp;</span>StreamTranslationState, prefix: <span class="kw-2">&amp;</span>str, output_index: usize) -&gt; String {
+<a href=#1332 id=1332 data-nosnippet>1332</a>    responses_item_id_from(<span class="kw-2">&amp;</span>responses_id(state), prefix, output_index)
+<a href=#1333 id=1333 data-nosnippet>1333</a>}
+<a href=#1334 id=1334 data-nosnippet>1334</a>
+<a href=#1335 id=1335 data-nosnippet>1335</a><span class="comment">// Same as [`responses_item_id`], for callers that already hold the response id and cannot
+<a href=#1336 id=1336 data-nosnippet>1336</a>// borrow `state` again (for example while a `tool_states` entry is borrowed mutably).
+<a href=#1337 id=1337 data-nosnippet>1337</a></span><span class="kw">fn </span>responses_item_id_from(resp_id: <span class="kw-2">&amp;</span>str, prefix: <span class="kw-2">&amp;</span>str, output_index: usize) -&gt; String {
+<a href=#1338 id=1338 data-nosnippet>1338</a>    <span class="kw">let </span>resp = resp_id.strip_prefix(<span class="string">"resp_"</span>).unwrap_or(resp_id);
+<a href=#1339 id=1339 data-nosnippet>1339</a>    <span class="kw">if </span>resp.chars().count() &lt;= ITEM_ID_DISCRIMINATOR_CHARS {
+<a href=#1340 id=1340 data-nosnippet>1340</a>        <span class="macro">format!</span>(<span class="string">"{prefix}_{resp}_{output_index}"</span>)
+<a href=#1341 id=1341 data-nosnippet>1341</a>    } <span class="kw">else </span>{
+<a href=#1342 id=1342 data-nosnippet>1342</a>        <span class="macro">format!</span>(<span class="string">"{prefix}_{:016x}_{output_index}"</span>, fnv1a_64(resp))
+<a href=#1343 id=1343 data-nosnippet>1343</a>    }
+<a href=#1344 id=1344 data-nosnippet>1344</a>}
+<a href=#1345 id=1345 data-nosnippet>1345</a>
+<a href=#1346 id=1346 data-nosnippet>1346</a><span class="comment">// FNV-1a over the UTF-8 bytes: a stable, dependency-free 64-bit digest. Uniqueness across the
+<a href=#1347 id=1347 data-nosnippet>1347</a>// handful of responses in one conversation is all that is required of it.
+<a href=#1348 id=1348 data-nosnippet>1348</a></span><span class="kw">fn </span>fnv1a_64(text: <span class="kw-2">&amp;</span>str) -&gt; u64 {
+<a href=#1349 id=1349 data-nosnippet>1349</a>    text.bytes().fold(<span class="number">0xcbf2_9ce4_8422_2325_u64</span>, |hash, byte| {
+<a href=#1350 id=1350 data-nosnippet>1350</a>        (hash ^ u64::from(byte)).wrapping_mul(<span class="number">0x0000_0100_0000_01b3</span>)
+<a href=#1351 id=1351 data-nosnippet>1351</a>    })
+<a href=#1352 id=1352 data-nosnippet>1352</a>}
+<a href=#1353 id=1353 data-nosnippet>1353</a>
+<a href=#1354 id=1354 data-nosnippet>1354</a><span class="comment">// Keep the response ID aligned with buffered responses and stored conversation history.
+<a href=#1355 id=1355 data-nosnippet>1355</a></span><span class="kw">fn </span>responses_id(state: <span class="kw-2">&amp;</span>StreamTranslationState) -&gt; String {
+<a href=#1356 id=1356 data-nosnippet>1356</a>    target_message_id_or_source_message_id(state)
+<a href=#1357 id=1357 data-nosnippet>1357</a>        .unwrap_or(<span class="string">"resp_switchyard"</span>)
+<a href=#1358 id=1358 data-nosnippet>1358</a>        .to_string()
+<a href=#1359 id=1359 data-nosnippet>1359</a>}
+<a href=#1360 id=1360 data-nosnippet>1360</a>
+<a href=#1361 id=1361 data-nosnippet>1361</a><span class="attr">#[cfg(test)]
+<a href=#1362 id=1362 data-nosnippet>1362</a></span><span class="kw">mod </span>tests {
+<a href=#1363 id=1363 data-nosnippet>1363</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#1364 id=1364 data-nosnippet>1364</a>
+<a href=#1365 id=1365 data-nosnippet>1365</a>    <span class="attr">#[test]
+<a href=#1366 id=1366 data-nosnippet>1366</a>    </span><span class="kw">fn </span>recognizes_stream_completion() {
+<a href=#1367 id=1367 data-nosnippet>1367</a>        <span class="kw">let </span>codec = OpenAiResponsesStreamCodec;
+<a href=#1368 id=1368 data-nosnippet>1368</a>        <span class="macro">assert!</span>(codec.sse_done_is_terminal());
+<a href=#1369 id=1369 data-nosnippet>1369</a>        <span class="kw">for </span>kind <span class="kw">in </span>[
+<a href=#1370 id=1370 data-nosnippet>1370</a>            <span class="string">"response.completed"</span>,
+<a href=#1371 id=1371 data-nosnippet>1371</a>            <span class="string">"response.incomplete"</span>,
+<a href=#1372 id=1372 data-nosnippet>1372</a>            <span class="string">"response.failed"</span>,
+<a href=#1373 id=1373 data-nosnippet>1373</a>        ] {
+<a href=#1374 id=1374 data-nosnippet>1374</a>            <span class="macro">assert!</span>(codec.is_terminal_event(<span class="kw-2">&amp;</span><span class="macro">json!</span>({<span class="string">"type"</span>: kind})));
+<a href=#1375 id=1375 data-nosnippet>1375</a>            <span class="macro">assert!</span>(codec.is_terminal_event(<span class="kw-2">&amp;</span><span class="macro">json!</span>({<span class="string">"event"</span>: kind})));
+<a href=#1376 id=1376 data-nosnippet>1376</a>        }
+<a href=#1377 id=1377 data-nosnippet>1377</a>        <span class="macro">assert!</span>(!codec.is_terminal_event(<span class="kw-2">&amp;</span><span class="macro">json!</span>({<span class="string">"type"</span>: <span class="string">"response.created"</span>})));
+<a href=#1378 id=1378 data-nosnippet>1378</a>    }
+<a href=#1379 id=1379 data-nosnippet>1379</a>
+<a href=#1380 id=1380 data-nosnippet>1380</a>    <span class="attr">#[test]
+<a href=#1381 id=1381 data-nosnippet>1381</a>    </span><span class="kw">fn </span>responses_replay_stamps_the_served_model_inside_response() {
+<a href=#1382 id=1382 data-nosnippet>1382</a>        <span class="kw">let </span><span class="kw-2">mut </span>event = <span class="macro">json!</span>({
+<a href=#1383 id=1383 data-nosnippet>1383</a>            <span class="string">"type"</span>: <span class="string">"response.created"</span>,
+<a href=#1384 id=1384 data-nosnippet>1384</a>            <span class="string">"response"</span>: {
+<a href=#1385 id=1385 data-nosnippet>1385</a>                <span class="string">"id"</span>: <span class="string">"resp_1"</span>,
+<a href=#1386 id=1386 data-nosnippet>1386</a>                <span class="string">"model"</span>: <span class="string">"provider/model"</span>,
+<a href=#1387 id=1387 data-nosnippet>1387</a>                <span class="string">"provider_extension"</span>: <span class="bool-val">true</span>,
+<a href=#1388 id=1388 data-nosnippet>1388</a>            },
+<a href=#1389 id=1389 data-nosnippet>1389</a>        });
+<a href=#1390 id=1390 data-nosnippet>1390</a>
+<a href=#1391 id=1391 data-nosnippet>1391</a>        OpenAiResponsesStreamCodec.stamp_streamed_response_model(<span class="kw-2">&amp;mut </span>event, <span class="string">"served/model"</span>);
+<a href=#1392 id=1392 data-nosnippet>1392</a>
+<a href=#1393 id=1393 data-nosnippet>1393</a>        <span class="macro">assert_eq!</span>(event[<span class="string">"response"</span>][<span class="string">"model"</span>], <span class="string">"served/model"</span>);
+<a href=#1394 id=1394 data-nosnippet>1394</a>        <span class="macro">assert_eq!</span>(event[<span class="string">"response"</span>][<span class="string">"provider_extension"</span>], <span class="bool-val">true</span>);
+<a href=#1395 id=1395 data-nosnippet>1395</a>    }
+<a href=#1396 id=1396 data-nosnippet>1396</a>}
 </code></pre></div></section></main></body></html>
